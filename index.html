@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>HVAC PRO - Cotizador</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {font-family: Arial, sans-serif; background:#eef2f7; margin:0; padding:20px;}
+    h1 {text-align:center; color:#2c3e50;}
+    .calculator {max-width:700px; margin:0 auto; background:white; padding:20px; border-radius:8px; box-shadow:0 2px 5px rgba(0,0,0,0.1);}
+    label {display:block; margin-top:10px; font-weight:bold;}
+    input {width:100%; padding:8px; margin-top:5px;}
+    button {margin-top:15px; padding:12px; background:#00796b; color:white; border:none; cursor:pointer; width:100%; font-size:1em;}
+    button:hover {background:#004d40;}
+    .result {margin-top:20px; padding:15px; background:#f9f9f9; border-radius:5px;}
+    table {width:100%; border-collapse:collapse; margin-top:10px;}
+    th, td {border:1px solid #ccc; padding:8px;}
+    th {background:#00796b; color:white;}
+  </style>
+</head>
+<body>
+  <h1>HVAC PRO - Cotizador</h1>
+  <div class="calculator">
+    <label>Cliente: <input type="text" id="cliente"></label>
+    <label>Cantidad de equipos: <input type="number" id="cantidadEquipos"></label>
+    <label>Costo unitario equipo (S/): <input type="number" id="costoEquipo"></label>
+    <label>Instalación completa (S/): <input type="number" id="instalacion"></label>
+    <label>Ducto rígido (m): <input type="number" id="ductoRigido"></label>
+    <label>Costo ducto rígido (S/): <input type="number" id="costoDuctoRigido"></label>
+    <label>Ducto flexible (m): <input type="number" id="ductoFlexible"></label>
+    <label>Costo ducto flexible (S/): <input type="number" id="costoDuctoFlexible"></label>
+    <label>Aislamiento (m²): <input type="number" id="aislamiento"></label>
+    <label>Costo aislamiento (S/): <input type="number" id="costoAislamiento"></label>
+    <label>Otros gastos (S/): <input type="number" id="otros"></label>
+    <label>Descuento (%): <input type="number" id="descuento"></label>
+    <label>Utilidad (%): <input type="number" id="utilidad"></label>
+
+    <button onclick="calcular()">Calcular</button>
+    <button onclick="exportarPDF()">Exportar PDF</button>
+    <div class="result" id="resultado"></div>
+  </div>
+
+  <!-- Librerías -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+  <script>
+    const { jsPDF } = window.jspdf;
+
+    function calcular() {
+      const cliente = document.getElementById('cliente').value || "Cliente";
+      const equipos = (parseFloat(document.getElementById('cantidadEquipos').value)||0) * (parseFloat(document.getElementById('costoEquipo').value)||0);
+      const instalacion = parseFloat(document.getElementById('instalacion').value)||0;
+      const ductoRigido = (parseFloat(document.getElementById('ductoRigido').value)||0) * (parseFloat(document.getElementById('costoDuctoRigido').value)||0);
+      const ductoFlexible = (parseFloat(document.getElementById('ductoFlexible').value)||0) * (parseFloat(document.getElementById('costoDuctoFlexible').value)||0);
+      const aislamiento = (parseFloat(document.getElementById('aislamiento').value)||0) * (parseFloat(document.getElementById('costoAislamiento').value)||0);
+      const otros = parseFloat(document.getElementById('otros').value)||0;
+      const descuento = parseFloat(document.getElementById('descuento').value)||0;
+      const utilidad = parseFloat(document.getElementById('utilidad').value)||0;
+
+      let subtotal = equipos+instalacion+ductoRigido+ductoFlexible+aislamiento+otros;
+      let montoDescuento = subtotal*(descuento/100);
+      subtotal -= montoDescuento;
+      let utilidadMonto = subtotal*(utilidad/100);
+      let total = subtotal+utilidadMonto;
+
+      document.getElementById('resultado').innerHTML = `
+        <h3>Cotización para: ${cliente}</h3>
+        <table id="tabla">
+          <tr><th>Concepto</th><th>Costo (S/)</th></tr>
+          <tr><td>Equipos</td><td>${equipos.toFixed(2)}</td></tr>
+          <tr><td>Instalación</td><td>${instalacion.toFixed(2)}</td></tr>
+          <tr><td>Ducto rígido</td><td>${ductoRigido.toFixed(2)}</td></tr>
+          <tr><td>Ducto flexible</td><td>${ductoFlexible.toFixed(2)}</td></tr>
+          <tr><td>Aislamiento</td><td>${aislamiento.toFixed(2)}</td></tr>
+          <tr><td>Otros</td><td>${otros.toFixed(2)}</td></tr>
+          <tr><td>Descuento</td><td>- ${montoDescuento.toFixed(2)}</td></tr>
+          <tr><td>Subtotal</td><td>${subtotal.toFixed(2)}</td></tr>
+          <tr><td>Utilidad</td><td>${utilidadMonto.toFixed(2)}</td></tr>
+          <tr><td><strong>Total</strong></td><td><strong>${total.toFixed(2)}</strong></td></tr>
+        </table>`;
+    }
+
+    function exportarPDF() {
+      const doc = new jsPDF();
+      doc.setFontSize(18);
+      doc.text("HVAC PRO - Cotización", 14, 20);
+      doc.setFontSize(12);
+      doc.text("Fecha: " + new Date().toLocaleDateString(), 14, 30);
+
+      doc.autoTable({ html: '#tabla', startY: 40 });
+      doc.save("cotizacion.pdf");
+    }
+  </script>
+</body>
+</html>
